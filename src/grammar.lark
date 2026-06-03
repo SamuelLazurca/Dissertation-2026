@@ -1,0 +1,146 @@
+%import common.CNAME -> NAME
+%import common.INT
+%import common.WS
+%ignore WS
+
+COMMENT: /\/\/[^\n]*/
+MULTILINE_COMMENT: /\/\*[\s\S]*?\*\//
+
+%ignore COMMENT
+%ignore MULTILINE_COMMENT
+
+TRUE: "true"
+FALSE: "false"
+OLD: "old"
+HEX_NUMBER: /0x[0-9a-fA-F]+/
+STRING: /"([^"\\]|\\.)*"/
+DOT: "."
+
+RESULT: "result"
+REVERTS: "reverts"
+IF: "if"
+
+INVARIANT: "invariant"
+ENSURES: "ensures"
+REQUIRES: "requires"
+
+MODIFIES: "modifies"
+UNCHANGED: "unchanged"
+
+AND: "and"
+OR: "or"
+NOT: "not"
+
+EQ: "=="
+NEQ: "!="
+GT: ">"
+LT: "<"
+GE: ">="
+LE: "<="
+
+PLUS: "+"
+MINUS: "-"
+MUL: "*"
+DIV: "/"
+MOD: "%"
+EXP: "**"
+IMPL: "=>"
+
+RSHIFT: ">>"
+LSHIFT: "<<"
+AND_BIT: "&"
+OR_BIT: "|"
+XOR_BIT: "^"
+NOT_BIT: "~"
+
+LPAR: "("
+RPAR: ")"
+LBRACK: "["
+RBRACK: "]"
+COMMA: ","
+SEMICOLON: ";"
+
+
+start: spec -> start
+
+spec: stmt* -> spec
+
+stmt: INVARIANT expr SEMICOLON -> invariant
+    | ENSURES expr SEMICOLON -> ensures
+    | REQUIRES expr SEMICOLON -> requires
+    | MODIFIES location_list SEMICOLON -> modifies
+    | UNCHANGED location_list SEMICOLON -> unchanged
+    | REVERTS IF expr SEMICOLON -> reverts_if
+
+?expr: impl
+
+?impl: impl IMPL or_expr -> impl
+     | or_expr
+
+?or_expr: or_expr OR and_expr -> or_
+        | and_expr
+
+?and_expr: and_expr AND bit_or_expr -> and_
+         | bit_or_expr
+
+?bit_or_expr: bit_or_expr OR_BIT bit_xor_expr -> bit_or
+            | bit_xor_expr
+
+?bit_xor_expr: bit_xor_expr XOR_BIT bit_and_expr -> bit_xor
+             | bit_and_expr
+
+?bit_and_expr: bit_and_expr AND_BIT eq_expr -> bit_and
+             | eq_expr
+
+?eq_expr: eq_expr EQ cmp_expr -> eq
+        | eq_expr NEQ cmp_expr -> neq
+        | cmp_expr
+
+?cmp_expr: cmp_expr GT add_expr -> gt
+         | cmp_expr LT add_expr -> lt
+         | cmp_expr GE add_expr -> ge
+         | cmp_expr LE add_expr -> le
+         | shift_expr
+
+?shift_expr:shift_expr LSHIFT add_expr -> lshift
+          | shift_expr RSHIFT add_expr -> rshift
+          | add_expr
+
+?add_expr: add_expr PLUS mul_expr -> add
+         | add_expr MINUS mul_expr -> sub
+         | mul_expr
+
+?mul_expr: mul_expr MUL pow_expr -> mul
+         | mul_expr DIV pow_expr -> div
+         | mul_expr MOD pow_expr -> mod
+         | pow_expr
+
+?pow_expr: unary_expr EXP pow_expr -> exp
+         | unary_expr
+
+?unary_expr: NOT unary_expr -> not_
+           | MINUS unary_expr -> neg
+           | NOT_BIT unary_expr -> bit_not
+           | postfix
+
+?postfix: primary (member_access | index_access | call_suffix)* 
+
+member_access: DOT NAME -> member
+index_access: LBRACK expr RBRACK -> index
+call_suffix: LPAR [expr (COMMA expr)*] RPAR -> funcall
+
+?primary: RESULT -> result
+        | INT -> int
+        | TRUE -> true
+        | FALSE -> false
+        | HEX_NUMBER -> hex
+        | STRING -> string
+        | OLD LPAR expr RPAR -> old
+        | NAME -> var
+        | LPAR expr RPAR -> parens
+
+location_list: location (COMMA location)*
+
+?location: NAME
+         | location DOT NAME
+         | location LBRACK expr RBRACK
