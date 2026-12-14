@@ -1,0 +1,10 @@
+[profile.default]
+src = "../in"
+test = "test"
+out = "out"
+libs = ["lib"]
+allow_paths = ["../in"]
+remappings = [
+    "contracts/=../in/",
+    "forge-std/=lib/forge-std/src/",
+]
