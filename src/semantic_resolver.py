@@ -34,8 +34,7 @@ class SemanticResolver:
     
     def resolve_block(self, function_name: str, params: list, stmts: list):
         self.start_function(function_name)
-        param_names = {getattr(p, "param_name", None) for p in params}
-        param_names.discard(None)
+        param_names = {p.param_name for p in params}
 
         ir_statements = []
         for stmt in stmts:
