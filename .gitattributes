@@ -1,0 +1,6 @@
+# The generator runs in WSL and writes LF; keep LF in the working tree on Windows too,
+# so golden comparisons don't fail on \r and diffs stay clean.
+tests/golden/*.sol text eol=lf
+in/*.sol           text eol=lf
+*.py               text eol=lf
+*.lark             text eol=lf
